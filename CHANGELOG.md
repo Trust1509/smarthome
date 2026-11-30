@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.3.0] - 2026-11-30
+### Added
+- Stream Deck plugin `stream-deck/com.majo.loxone.sdPlugin` (Node.js 24, no dependencies): sends Loxone Miniserver commands (`/jdev/sps/io/...`, Basic auth) only on key release, never on page changes; optional live key status (title + icon) polled from a Home Assistant entity/attribute, because the Miniserver does not expose control states via HTTP and throttles polling
+
+---
+
 ## [1.2.0] - 2026-11-26
 ### Added
 - Waste collection for Loxone: HA automation `waste_collection_loxone.yaml` writes the next collection dates from a Local Calendar into Loxone virtual text inputs (one tile per waste type plus a today/tomorrow status) and triggers a Loxone push at 18:00 (tomorrow) and 06:00 (today)
