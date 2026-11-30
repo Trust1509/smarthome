@@ -1,0 +1,28 @@
+{
+  "Name": "Loxone-Befehl",
+  "Version": "0.1.0.0",
+  "Author": "smarthome",
+  "Description": "Schickt beim Tastendruck einen Befehl per HTTP an den Loxone Miniserver – nie beim Seitenwechsel.",
+  "URL": "https://github.com/Trust1509/smarthome",
+  "UUID": "com.majo.loxone",
+  "Icon": "imgs/plugin",
+  "Category": "Loxone",
+  "CategoryIcon": "imgs/plugin",
+  "CodePath": "bin/plugin.js",
+  "Nodejs": { "Version": "24", "Debug": "disabled" },
+  "SDKVersion": 2,
+  "Software": { "MinimumVersion": "6.9" },
+  "OS": [{ "Platform": "windows", "MinimumVersion": "10" }],
+  "Actions": [
+    {
+      "UUID": "com.majo.loxone.command",
+      "Name": "Loxone-Befehl",
+      "Icon": "imgs/action",
+      "Tooltip": "Schickt einen Befehl an eine Loxone-Steuerung (z. B. <uuid>/plus)",
+      "PropertyInspectorPath": "ui/pi.html",
+      "Controllers": ["Keypad"],
+      "SupportedInMultiActions": true,
+      "States": [{ "Image": "imgs/key" }]
+    }
+  ]
+}

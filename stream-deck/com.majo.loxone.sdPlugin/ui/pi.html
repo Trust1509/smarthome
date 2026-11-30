@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Loxone-Befehl</title>
+  <style>
+    body { font: 13px system-ui, sans-serif; color: #d8d8d8; background: #2d2d2d; margin: 8px 12px; }
+    label { display: block; margin: 10px 0 3px; color: #9a9a9a; }
+    input { width: 100%; box-sizing: border-box; padding: 5px 6px; background: #3d3d3d; color: #e8e8e8; border: 1px solid #555; border-radius: 3px; }
+    h3 { margin: 16px 0 4px; font-size: 12px; color: #bbb; text-transform: uppercase; letter-spacing: .04em; }
+    p { color: #8a8a8a; font-size: 11px; margin: 4px 0; }
+  </style>
+</head>
+<body>
+  <h3>Diese Taste</h3>
+  <label for="command">Befehl (Steuerungs-UUID/Befehl)</label>
+  <input id="command" placeholder="z. B. &lt;Steuerungs-UUID&gt;/plus">
+  <p>Wird an http://&lt;Miniserver&gt;/jdev/sps/io/ angehängt – nur beim Tastendruck.</p>
+
+  <h3>Miniserver (für alle Tasten)</h3>
+  <label for="host">Adresse</label>
+  <input id="host" placeholder="IP oder Hostname">
+  <label for="user">Benutzer</label>
+  <input id="user" autocomplete="off">
+  <label for="password">Passwort</label>
+  <input id="password" type="password" autocomplete="off">
+
+  <h3>Home Assistant – nur für Statusanzeige (für alle Tasten)</h3>
+  <label for="haUrl">Adresse</label>
+  <input id="haUrl" placeholder="http://…:8123">
+  <label for="haToken">Langlebiger Zugangs-Token</label>
+  <input id="haToken" type="password" autocomplete="off">
+  <p>Lesender Zugriff genügt; am besten ein eigener HA-Benutzer ohne Admin-Rechte.</p>
+
+  <script>
+    let ws, uuid, context, globalSettings = {};
+    const $ = (id) => document.getElementById(id);
+    const send = (obj) => ws && ws.readyState === 1 && ws.send(JSON.stringify(obj));
+
+    // Wird von Stream Deck aufgerufen.
+    function connectElgatoStreamDeckSocket(port, inUUID, registerEvent, info, actionInfo) {
+      uuid = inUUID;
+      const action = JSON.parse(actionInfo);
+      context = action.context;
+      $("command").value = (action.payload && action.payload.settings && action.payload.settings.command) || "";
+      ws = new WebSocket("ws://127.0.0.1:" + port);
+      ws.onopen = () => {
+        send({ event: registerEvent, uuid });
+        send({ event: "getGlobalSettings", context: uuid });
+      };
+      ws.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        if (msg.event === "didReceiveGlobalSettings") {
+          globalSettings = (msg.payload && msg.payload.settings) || {};
+          $("host").value = globalSettings.host || "";
+          $("user").value = globalSettings.user || "";
+          $("password").value = globalSettings.password || "";
+          $("haUrl").value = globalSettings.haUrl || "";
+          $("haToken").value = globalSettings.haToken || "";
+        }
+      };
+    }
+
+    $("command").addEventListener("change", () =>
+      send({ event: "setSettings", context: uuid, payload: { command: $("command").value.trim() } }));
+
+    for (const id of ["host", "user", "password", "haUrl", "haToken"]) {
+      $(id).addEventListener("change", () => {
+        globalSettings[id] = $(id).value.trim();
+        send({ event: "setGlobalSettings", context: uuid, payload: globalSettings });
+      });
+    }
+  </script>
+</body>
+</html>

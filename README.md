@@ -33,7 +33,8 @@ This repo implements that bundling at three levels:
 smarthome/
 ├── zigbee2mqtt/          # Z2M extensions: bundle Zigbee events → lox/* topics
 ├── home-assistant/       # HA automations: bundle device states → lox/* topics
-└── loxone/               # Pico-C scripts + Loxone config notes
+├── loxone/               # Pico-C scripts + Loxone config notes
+└── stream-deck/          # Stream Deck plugin: Loxone commands on key release, status via HA
 ```
 
 ## Payload strategy: partial vs. full updates
