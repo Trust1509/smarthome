@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Claude-Agent</title>
+  <style>
+    body { font: 13px system-ui, sans-serif; color: #d8d8d8; background: #2d2d2d; margin: 8px 12px; }
+    label { display: block; margin: 10px 0 3px; color: #9a9a9a; }
+    input { width: 100%; box-sizing: border-box; padding: 5px 6px; background: #3d3d3d; color: #e8e8e8; border: 1px solid #555; border-radius: 3px; }
+    p { color: #8a8a8a; font-size: 11px; margin: 6px 0; }
+  </style>
+</head>
+<body>
+  <label for="slot">Platz (1 = älteste markierte Sitzung)</label>
+  <input id="slot" type="number" min="1" max="32" placeholder="leer = nach Tastenposition">
+  <p>Angezeigt werden die im Claude-Desktop mit Stern markierten Claude-Code-Sitzungen, nach Erstellung sortiert.
+     Orange „Frage“ = offene Rückfrage an dich, Orange „wartet“ = fertig, noch nicht angesehen,
+     Grün = arbeitet, Grau = ruht. Tastendruck öffnet die Sitzung.</p>
+  <script>
+    let ws, uuid;
+    const $ = (id) => document.getElementById(id);
+    function connectElgatoStreamDeckSocket(port, inUUID, registerEvent, info, actionInfo) {
+      uuid = inUUID;
+      const a = JSON.parse(actionInfo);
+      $("slot").value = (a.payload && a.payload.settings && a.payload.settings.slot) || "";
+      ws = new WebSocket("ws://127.0.0.1:" + port);
+      ws.onopen = () => ws.send(JSON.stringify({ event: registerEvent, uuid }));
+    }
+    $("slot").addEventListener("change", () => {
+      const v = $("slot").value.trim();
+      ws && ws.send(JSON.stringify({ event: "setSettings", context: uuid, payload: { slot: v ? Number(v) : "" } }));
+    });
+  </script>
+</body>
+</html>

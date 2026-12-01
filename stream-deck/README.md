@@ -53,6 +53,35 @@ Home Assistant's Loxone integration already holds these states live.
 
 `*` is the fallback; `{v}` is replaced by the raw value. Icons are local SVG/PNG files.
 
+## Claude agent keys
+
+A second action, **Claude-Agent**, shows the Claude Code sessions you starred in the
+Claude desktop app (Windows) and opens one on key release via
+`claude://code/continue?session=<id>`. Sessions are ordered by creation time; the
+`slot` setting picks one (empty = by key position).
+
+| State | Colour | Meaning |
+|-------|--------|---------|
+| Frage | orange | The session asked you a question (`AskUserQuestion`) that is still unanswered – shown even if you already looked at the session. |
+| wartet | orange | The turn finished and you have not looked at the session since. |
+| arbeitet | green | A turn started by your last message is running. |
+| ruht | grey | Finished and already seen. |
+
+With the setting `"mode": "summary"` a key becomes a summary key: it shows how many
+starred sessions wait (or work), and opens the one with an open question first,
+otherwise the longest-waiting one.
+
+Sources (read-only, undocumented internal formats that may change with app updates):
+
+- `%APPDATA%\Claude\claude-code-sessions\*\*\local_*.json` – starred flag, title and
+  turn/focus timestamps.
+- `~\.claude\projects\*\<cliSessionId>.jsonl` – only the last 256 KB are read to detect an
+  unanswered question; transcripts can be hundreds of MB. The result is cached until the
+  file changes.
+
+Questions asked as plain text at the end of a reply are not detected as *Frage*; they show
+as *wartet* until you look at the session.
+
 ## Install (development)
 
 Link the folder into the Stream Deck plugin directory and restart Stream Deck:
