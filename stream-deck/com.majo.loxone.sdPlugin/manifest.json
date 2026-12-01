@@ -23,6 +23,16 @@
       "Controllers": ["Keypad"],
       "SupportedInMultiActions": true,
       "States": [{ "Image": "imgs/key" }]
+    },
+    {
+      "UUID": "com.majo.loxone.agent",
+      "Name": "Claude-Agent",
+      "Icon": "imgs/action",
+      "Tooltip": "Zeigt eine markierte Claude-Code-Sitzung (Frage / arbeitet / wartet / ruht) und öffnet sie per Tastendruck",
+      "PropertyInspectorPath": "ui/agent.html",
+      "Controllers": ["Keypad"],
+      "SupportedInMultiActions": false,
+      "States": [{ "Image": "imgs/key" }]
     }
   ]
 }

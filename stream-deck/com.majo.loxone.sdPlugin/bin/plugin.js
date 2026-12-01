@@ -43,6 +43,10 @@ ws.addEventListener("message", async (ev) => {
   }
   const ctx = msg.context;
   const settings = msg.payload?.settings ?? {};
+  if (msg.action === AGENT_ACTION) {
+    handleAgent(msg, ctx, settings);
+    return;
+  }
   switch (msg.event) {
     case "didReceiveGlobalSettings":
       global = settings;
@@ -193,3 +197,83 @@ async function pollOne(context) {
 setInterval(() => {
   for (const ctx of visible.keys()) pollOne(ctx);
 }, POLL_MS);
+
+// ---- Claude-Agent-Tasten -------------------------------------------------
+const agents = require("./agents.js");
+const AGENT_ACTION = "com.majo.loxone.agent";
+const agentKeys = new Map(); // context -> { slot, sig, session }
+
+function slotOf(settings, payload) {
+  const s = Number(settings.slot);
+  if (Number.isInteger(s) && s > 0) return s;
+  const c = payload?.coordinates;
+  return c ? c.row * 4 + c.column + 1 : 1;
+}
+
+function handleAgent(msg, ctx, settings) {
+  switch (msg.event) {
+    case "willAppear":
+    case "didReceiveSettings":
+      agentKeys.set(ctx, {
+        summary: settings.mode === "summary",
+        slot: slotOf(settings, msg.payload),
+        sig: "",
+        session: null,
+      });
+      refreshAgents();
+      break;
+    case "willDisappear":
+      agentKeys.delete(ctx);
+      break;
+    case "keyUp": {
+      const k = agentKeys.get(ctx);
+      log(`Agent-Taste ${k?.summary ? "Sammel" : "Platz " + (k?.slot ?? "?")}: ${k?.session ? k.session.title : "keine Sitzung"}`);
+      if (k?.session) agents.openSession(k.session, log);
+      else if (k?.summary) send({ event: "showOk", context: ctx });
+      else send({ event: "showAlert", context: ctx });
+      break;
+    }
+  }
+}
+
+function refreshAgents() {
+  if (agentKeys.size === 0) return;
+  let list = [];
+  try {
+    list = agents.listStarred();
+  } catch (err) {
+    log(`Agenten: ${err?.message ?? err}`);
+  }
+  const now = Date.now();
+  const states = list.map((d) => agents.stateOf(d, now));
+  // Wartend = offene Rückfrage oder ungesehenes Ergebnis; Rückfragen zuerst, dann die älteste.
+  const rank = (s) => (s === "Frage" ? 0 : 1);
+  const waiting = list
+    .map((d, i) => ({ d, s: states[i] }))
+    .filter((x) => x.s === "Frage" || x.s === "wartet")
+    .sort((a, b) => rank(a.s) - rank(b.s) || (a.d.lastTurnEdgeAt ?? 0) - (b.d.lastTurnEdgeAt ?? 0))
+    .map((x) => x.d);
+  const working = states.filter((s) => s === "arbeitet").length;
+  for (const [ctx, k] of agentKeys) {
+    if (k.summary) {
+      // Sammeltaste: Druck öffnet die am längsten wartende Sitzung.
+      k.session = waiting[0] ?? null;
+      const sig = `S|${waiting.length}|${working}|${k.session?.sessionId ?? "-"}`;
+      if (sig === k.sig) continue;
+      k.sig = sig;
+      send({ event: "setTitle", context: ctx, payload: { title: "", target: 0 } });
+      send({ event: "setImage", context: ctx, payload: { image: agents.renderSummary(waiting.length, working), target: 0 } });
+      continue;
+    }
+    const d = list[k.slot - 1] ?? null;
+    const state = d ? agents.stateOf(d, now) : "leer";
+    const sig = `${d?.sessionId ?? "-"}|${d?.title ?? ""}|${state}`;
+    k.session = d;
+    if (sig === k.sig) continue;
+    k.sig = sig;
+    send({ event: "setTitle", context: ctx, payload: { title: "", target: 0 } });
+    send({ event: "setImage", context: ctx, payload: { image: agents.render(d, state), target: 0 } });
+  }
+}
+
+setInterval(refreshAgents, 1500);
