@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.3.1] - 2026-12-02
+### Fixed
+- Waste collection push never arrived after the first test: the Loxone Notification only fires when its text input changes from empty to text, and the automation overwrote one message with the next. `waste_collection_loxone.yaml` now clears the message input, waits 6 s and then sends the text. The waste-calendar README documents this and the required user group permission.
+
+---
+
 ## [1.3.0] - 2026-11-30
 ### Added
 - Stream Deck plugin `stream-deck/com.majo.loxone.sdPlugin` (Node.js 24, no dependencies): sends Loxone Miniserver commands (`/jdev/sps/io/...`, Basic auth) only on key release, never on page changes; optional live key status (title + icon) polled from a Home Assistant entity/attribute, because the Miniserver does not expose control states via HTTP and throttles polling
