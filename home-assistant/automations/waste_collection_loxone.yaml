@@ -94,6 +94,15 @@ actions:
     - condition: template
       value_template: '{{ (trigger.id | default('''')) == ''abend'' and lage.morgen | length > 0 }}'
     sequence:
+    # The Loxone Notification only fires when its text input changes from empty to text,
+    # not from one text to another. So clear it first and wait longer than the output's
+    # minimum interval (5 s) before sending the message.
+    - action: loxone.event_websocket_command
+      data:
+        uuid: <LOXONE_UUID_MITTEILUNG>
+        value: ''
+    - delay:
+        seconds: 6
     - action: loxone.event_websocket_command
       data:
         uuid: <LOXONE_UUID_MITTEILUNG>
@@ -102,6 +111,12 @@ actions:
     - condition: template
       value_template: '{{ (trigger.id | default('''')) == ''frueh'' and lage.heute | length > 0 }}'
     sequence:
+    - action: loxone.event_websocket_command
+      data:
+        uuid: <LOXONE_UUID_MITTEILUNG>
+        value: ''
+    - delay:
+        seconds: 6
     - action: loxone.event_websocket_command
       data:
         uuid: <LOXONE_UUID_MITTEILUNG>

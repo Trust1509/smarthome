@@ -17,7 +17,9 @@ Excel plan ──waste_calendar.py──▶ HA Local Calendar ──automation�
 
 - One **Virtual Text Input** per waste type, plus one for the today/tomorrow status and one for the push text.
 - Each display input feeds a **Virtual State** block. That block is what the app shows, because a Virtual Text Input itself is not visualised.
-- The message input feeds a **Notification** object with the message `<v>` on change and an empty message on "off". The push title is the name of the Notification object, so create a dedicated one, for example "Müllabfuhr".
+- The message input feeds a **Notification** object with the message `<v>` for "on" and an empty message for "off". The push title is the name of the Notification object, so create a dedicated one, for example "Müllabfuhr".
+- Grant the Notification to the user groups that should receive it (user group permissions). Without a group nobody gets the push, and Loxone shows no error.
+- The Notification fires only when its text input changes from empty to text. A change from one text to another does not trigger a push. The automation therefore clears the input first, waits 6 s (longer than the output's 5 s minimum interval) and then sends the message. The empty text sends nothing because "off" has no message.
 - HA writes to the inputs with the PyLoxone service `loxone.event_websocket_command` (`uuid` = UUID of the Virtual Text Input). Texts must not contain `/` because they are sent as part of a URL path.
 
 ## Automation
